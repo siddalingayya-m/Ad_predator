@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ad Predator · weekly Meta creative hunt (demo)</title>
+<meta name="description" content="A weekly bot that ranks Meta video creatives by how well they hold attention. Demo with made-up data.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐆</text></svg>">
+<style>
+  :root {
+    --bg: #f6f3ec; --panel: #fffdf8; --ink: #1f1c17; --muted: #6b645a; --line: #e4ddd0;
+    --accent: #b5651d; --accent-ink: #fff; --chip: #efe8da; --code: #f1ece1;
+    --thunder: #6d3fc9; --surge: #d1462f; --spark: #c98a07; --drizzle: #3f7fb5; --freeze: #2a9d9a; --new: #8a8f7a; --good: #2f9a55; --bad: #cf3b2e;
+    --shadow: 0 1px 2px rgba(40, 30, 10, .06), 0 4px 16px rgba(40, 30, 10, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14130f; --panel: #1d1b16; --ink: #efe9dd; --muted: #a59d8f; --line: #34302868;
+      --accent: #e08a3c; --accent-ink: #1a120a; --chip: #2a2720; --code: #2a2720;
+      --thunder: #a283ee; --surge: #f07a62; --spark: #e8b33c; --drizzle: #78aee0; --freeze: #5cc8c4; --new: #a5aa94; --good: #5cc97f; --bad: #f07a62;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; }
+  header.top { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
+  h1 span { font-weight: 500; color: var(--muted); font-size: 17px; margin-left: 6px; }
+  .lede { margin: 4px 0 0; color: var(--muted); max-width: 640px; }
+  .picker { display: flex; gap: 8px; align-items: center; }
+  .picker label { font-size: 13px; color: var(--muted); }
+  select, button, input[type=search] {
+    font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+  }
+  button { cursor: pointer; }
+  button:hover, select:hover { border-color: var(--accent); }
+  button:focus-visible, select:focus-visible, input:focus-visible, th:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2fr); gap: 12px; margin-bottom: 20px; }
+  .stat, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+  .stat { padding: 14px 16px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat small { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .mix { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin: 10px 0 8px; background: var(--chip); }
+  .mix i { display: block; height: 100%; }
+  .mixkey { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+  .mixkey span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+  .grid { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .panel { padding: 16px 18px; }
+  .panel h2 { margin: 0 0 4px; font-size: 16px; }
+  .panel .sub { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .msg { background: var(--bg); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; white-space: pre-wrap; overflow-wrap: anywhere;
+         font-size: 13.5px; line-height: 1.55; border-left: 3px solid var(--accent); }
+  .msg code { background: var(--code); border-radius: 4px; padding: 1px 4px; font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .msg .partno { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .chipbtn { border-radius: 999px; padding: 5px 11px; font-size: 13px; background: var(--chip); border-color: transparent; }
+  .chipbtn[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+  .tools input[type=search] { flex: 1 1 180px; min-width: 0; padding: 6px 12px; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--panel); }
+  th[aria-sort=ascending]::after { content: " ▲"; } th[aria-sort=descending]::after { content: " ▼"; }
+  th.l, td.l { text-align: left; }
+  td.name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  td small { color: var(--muted); display: block; font-family: inherit; font-size: 12px; }
+  .tier { display: inline-flex; gap: 5px; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+          color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 5px; background: var(--c); vertical-align: 1px; }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  .warn { background: color-mix(in srgb, var(--spark) 16%, transparent); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 14px; }
+  .feed { margin-top: 20px; }
+  .feed ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .feed li button { width: 100%; text-align: left; display: grid; gap: 2px; }
+  .status { font-size: 12px; font-weight: 600; }
+  .status.sent { color: var(--freeze); } .status.failed { color: var(--surge); } .status.dry-run { color: var(--muted); }
+  .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats .stat.wide { grid-column: 1 / -1; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 16px 12px 40px; }
+    h1 { font-size: 23px; } h1 span { display: block; margin: 0; }
+    .picker { width: 100%; } .picker select { flex: 1; min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>🐆 Ad Predator <span>weekly Meta creative hunt</span></h1>
+      <p class="lede">Every Tuesday this bot ranks each Meta video creative by how well it holds attention, names the winners and the ones to rethink, and posts it to the team chat. Pick any week to replay it.</p>
+    </div>
+    <div class="picker">
+      <button id="prev" aria-label="Older week">‹</button>
+      <label for="week" class="sr">Week</label>
+      <select id="week"></select>
+      <button id="next" aria-label="Newer week">›</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats" aria-label="Week summary"></section>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="msg-h">
+      <h2 id="msg-h">The chat message</h2>
+      <p class="sub" id="msg-sub">Exactly what the bot posts to Discord for this week.</p>
+      <div id="message"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="tbl-h">
+      <h2 id="tbl-h">Every creative this week</h2>
+      <p class="sub">The chat shows the top and bottom 3; here is the full list. Click a column to sort.</p>
+      <div class="tools" id="filters" role="group" aria-label="Filter by tier"></div>
+      <div class="tablewrap"><table id="table"></table></div>
+      <div class="legend" id="legend"></div>
+    </section>
+  </div>
+
+  <section class="panel feed" aria-labelledby="feed-h">
+    <h2 id="feed-h">Bot posts</h2>
+    <p class="sub" id="feed-sub">What the scheduled bot actually sent. Click one to see that message.</p>
+    <ul id="feed"></ul>
+  </section>
+
+  <footer>All creators, campaigns and numbers are made up (Brand Z demo data). Built with Claude. Data: Meta ads only.</footer>
+</div>
+
+<script src="src/settings.js"></script>
+<script src="src/bot.js"></script>
+<script src="src/demo.js"></script>
+<script id="app">
+(async function () {
+  const B = window.AdPredator, Dm = window.APDemo, S = B.DEFAULT_SETTINGS;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tierCol = (k) => `var(--${k || 'new'})`;
+  const tierOf = (k) => S.tiers.find((t) => t.key === k);
+
+  // Data: bundled into the standalone page, or fetched next to index.html when hosted.
+  let data = window.AP_DATA, feed = window.AP_FEED;
+  try {
+    if (!data) {
+      const get = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.text(); });
+      data = { 'meta_daily.csv': await get('data/meta_daily.csv'), 'dim_tracking_codes.csv': await get('data/dim_tracking_codes.csv') };
+    }
+    if (!feed) feed = await fetch('feed/feed.json').then((r) => (r.ok ? r.json() : { posts: [] })).catch(() => ({ posts: [] }));
+  } catch (e) {
+    $('message').innerHTML = `<p class="empty">Could not load the demo data (${esc(e.message)}). Open <b>preview/standalone.html</b> instead, or serve this folder.</p>`;
+    return;
+  }
+  const { rows, errors } = B.loadRows({ meta: data['meta_daily.csv'], codes: data['dim_tracking_codes.csv'] });
+  if (errors.length) { $('message').innerHTML = `<p class="empty">${esc(errors.join(' · '))}</p>`; return; }
+  const dates = rows.map((r) => r.date).sort();
+  const runs = Dm.tuesdayRuns(dates[0], dates[dates.length - 1]);
+
+  // Week picker
+  const sel = $('week');
+  sel.innerHTML = runs.map((d) => { const w = B.weekWindow(d); return `<option value="${d}">${B.formatRange(w.start, w.end)}</option>`; }).join('');
+  const fromHash = location.hash.slice(1);
+  sel.value = runs.includes(fromHash) ? fromHash : runs[0];
+
+  // Discord-style text → HTML (bold and `code` only, like the chat shows it).
+  const md = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  const showParts = (parts) =>
+    parts.map((p, i) => `<div class="msg">${parts.length > 1 ? `<span class="partno">Message ${i + 1} of ${parts.length}</span>` : ''}${md(p)}</div>`).join('');
+
+  let state = { filter: 'all', sort: 'rank', dir: 1, q: '', report: null };
+
+  function renderStats(r) {
+    const judged = r.creatives.length - r.tooNew;
+    const t = r.total;
+    const mix = S.tiers.map((x) => ({ k: x.key, n: r.tierCounts[x.key], label: `${x.emoji} ${x.name.replace('THRUPLAY ', '')}` }));
+    if (r.tooNew) mix.push({ k: 'new', n: r.tooNew, label: `${S.tooNew.emoji} Too new` });
+    const total = mix.reduce((a, m) => a + m.n, 0) || 1;
+    $('stats').innerHTML = [
+      ['Spend', '₹' + B.formatLakh(t.spend)],
+      ['Creatives', `${r.creatives.length}<small style="text-transform:none;letter-spacing:0"> ${judged} judged</small>`],
+      ['ThruPlays', B.formatLakh(t.thruplays)],
+      ['Cost per ThruPlay', t.costPerThruplay === null ? '–' : '₹' + t.costPerThruplay.toFixed(2)],
+    ].map(([k, v]) => `<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('') +
+      `<div class="stat wide"><small>Tier mix</small><div class="mix" role="img" aria-label="${mix.map((m) => `${m.label} ${m.n}`).join(', ')}">` +
+      mix.map((m) => `<i style="width:${(m.n / total) * 100}%;background:${tierCol(m.k)}" title="${esc(m.label)}: ${m.n}"></i>`).join('') +
+      `</div><div class="mixkey">${mix.map((m) => `<span style="--c:${tierCol(m.k)}">${esc(m.label)} ${m.n}</span>`).join('')}</div></div>`;
+  }
+
+  const cols = [
+    { k: 'rank', label: '#', v: (c) => c.rank },
+    { k: 'name', label: 'Creative', l: true, v: (c) => c.name, cell: (c) => `<td class="l name">${esc(c.short)}<small>${esc(c.campaign)}</small></td>` },
+    { k: 'tier', label: 'Tier', l: true, v: (c) => (c.tier ? S.tiers.findIndex((t) => t.key === c.tier) : 99),
+      cell: (c) => { const t = tierOf(c.tier); return `<td class="l"><span class="tier" style="--c:${tierCol(c.tier)}">${t ? `${t.emoji} ${t.name.replace('THRUPLAY ', '')}` : `${S.tooNew.emoji} Too new`}</span></td>`; } },
+    { k: 'thruplayRate', label: 'ThruPlay %', v: (c) => c.thruplayRate, f: (v) => B.formatPct(v, 1, S.tiers.map((t) => t.min).filter(Boolean)) },
+    { k: 'hook', label: 'Hook rate', v: (c) => c.hook, cell: (c) => `<td>${B.formatPct(c.hook, 0)}${dot(c.hookBand)}</td>` },
+    { k: 'hold', label: 'True hold', v: (c) => c.hold, cell: (c) => `<td>${B.formatPct(c.hold, 1)}${dot(c.holdBand)}</td>` },
+    { k: 'deepHold', label: 'Deep hold', v: (c) => c.deepHold, f: (v) => B.formatPct(v, 1) },
+    { k: 'spend', label: 'Spend', v: (c) => c.spend, f: (v) => '₹' + B.formatLakh(v) },
+    { k: 'thruplays', label: 'ThruPlays', v: (c) => c.thruplays, f: (v) => B.formatLakh(v) },
+    { k: 'costPerThruplay', label: '₹ / ThruPlay', v: (c) => c.costPerThruplay, f: (v) => (v === null ? '–' : '₹' + v.toFixed(2)) },
+  ];
+  const bandCol = { strong: 'var(--good)', okay: 'var(--spark)', weak: 'var(--bad)' };
+  const dot = (b) => (b ? `<span class="dot" style="--c:${bandCol[b]}" title="${b}" aria-label="${b}"></span>` : '');
+
+  function renderFilters(r) {
+    const opts = [['all', `All ${r.creatives.length}`], ...S.tiers.map((t) => [t.key, `${t.emoji} ${r.tierCounts[t.key]}`])];
+    if (r.tooNew) opts.push(['new', `${S.tooNew.emoji} ${r.tooNew}`]);
+    $('filters').innerHTML = opts.map(([k, l]) => `<button class="chipbtn" data-f="${k}" aria-pressed="${state.filter === k}">${l}</button>`).join('') +
+      `<input type="search" id="q" placeholder="Search creator or campaign" aria-label="Search creatives" value="${esc(state.q)}">`;
+  }
+
+  function renderTable() {
+    const r = state.report;
+    let list = r.creatives.map((c, i) => ({ ...c, rank: i + 1 }));
+    if (state.filter !== 'all') list = list.filter((c) => (state.filter === 'new' ? !c.tier : c.tier === state.filter));
+    const q = state.q.trim().toLowerCase();
+    if (q) list = list.filter((c) => `${c.name} ${c.campaign} ${c.creator}`.toLowerCase().includes(q));
+    const col = cols.find((c) => c.k === state.sort);
+    list.sort((a, b) => {
+      const [x, y] = [col.v(a), col.v(b)];
+      if (x === null) return 1; if (y === null) return -1;
+      return (typeof x === 'string' ? x.localeCompare(y) : x - y) * state.dir;
+    });
+    const head = `<thead><tr>${cols.map((c) => `<th tabindex="0" data-k="${c.k}" class="${c.l ? 'l' : ''}" aria-sort="${state.sort === c.k ? (state.dir > 0 ? 'ascending' : 'descending') : 'none'}">${c.label}</th>`).join('')}</tr></thead>`;
+    const body = list.length
+      ? list.map((c) => `<tr>${cols.map((k) => (k.cell ? k.cell(c) : `<td class="${k.l ? 'l' : ''}">${k.f ? k.f(k.v(c)) : esc(k.v(c))}</td>`)).join('')}</tr>`).join('')
+      : `<tr><td colspan="${cols.length}" class="empty">No creatives match.</td></tr>`;
+    $('table').innerHTML = head + `<tbody>${body}</tbody>`;
+  }
+
+  function renderLegend() {
+    $('legend').innerHTML = S.tiers.map((t, i) => {
+      const hi = i === 0 ? '' : ` to &lt; ${S.tiers[i - 1].min}%`;
+      return `<div><span class="tier" style="--c:${tierCol(t.key)}">${t.emoji} ${t.name.replace('THRUPLAY ', '')}</span> ${t.min === 0 ? `under ${S.tiers[i - 1].min}%` : i === 0 ? `${t.min}% or more` : `${t.min}%${hi}`}</div>`;
+    }).join('') + `<div><span class="tier" style="--c:var(--new)">${S.tooNew.emoji} Too new</span> under ${B.formatLakh(S.minImpressions)} impressions</div>` +
+      `<div>Hook rate = 3-sec video views ÷ impressions</div><div>True hold rate = 75% video views ÷ 3-sec video views</div><div>Deep hold rate = 95% video views ÷ 3-sec video views</div>` +
+      `<div>Dots: <span class="dot" style="--c:var(--good)"></span> strong <span class="dot" style="--c:var(--spark)"></span> okay <span class="dot" style="--c:var(--bad)"></span> weak</div>`;
+  }
+
+  function showWeek(runDate) {
+    const w = B.weekWindow(runDate);
+    const r = B.buildReport(rows, w.start, w.end);
+    state.report = r;
+    renderStats(r);
+    $('msg-sub').textContent = `What the bot posts for ${B.formatRange(w.start, w.end)} (bot run: Tuesday ${new Date(runDate + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}).`;
+    $('message').innerHTML = (r.complete ? '' : `<div class="warn">⚠️ Data incomplete for this week.</div>`) + showParts(B.messageParts(B.buildMessage(r)));
+    renderFilters(r);
+    renderTable();
+    history.replaceState(null, '', '#' + runDate);
+    const i = runs.indexOf(runDate);
+    $('next').disabled = i <= 0;
+    $('prev').disabled = i >= runs.length - 1;
+  }
+
+  function renderFeed() {
+    const posts = (feed && feed.posts) || [];
+    if (!posts.length) { $('feed').innerHTML = '<li class="empty">No scheduled posts yet. The first one lands on the next Tuesday run.</li>'; return; }
+    const label = { sent: '● Sent', failed: '● Failed', 'dry-run': '○ Dry run (no webhook)' };
+    $('feed').innerHTML = posts.map((p, i) => `<li><button data-post="${i}">
+      <span class="status ${esc(p.status)}">${label[p.status] || esc(p.status)}</span>
+      <b>${esc(B.formatRange(p.weekStart, p.weekEnd))}</b>
+      <small style="color:var(--muted)">posted ${esc(new Date(p.postedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }))} IST</small>
+    </button></li>`).join('');
+  }
+
+  // Events
+  sel.addEventListener('change', () => showWeek(sel.value));
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (runs.includes(h) && h !== sel.value) { sel.value = h; showWeek(h); } });
+  $('prev').addEventListener('click', () => { sel.selectedIndex = Math.min(sel.selectedIndex + 1, runs.length - 1); showWeek(sel.value); });
+  $('next').addEventListener('click', () => { sel.selectedIndex = Math.max(sel.selectedIndex - 1, 0); showWeek(sel.value); });
+  $('filters').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    state.filter = b.dataset.f;
+    $('filters').querySelectorAll('[data-f]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    renderTable();
+  });
+  $('filters').addEventListener('input', (e) => { if (e.target.id === 'q') { state.q = e.target.value; renderTable(); } });
+  const sortBy = (th) => {
+    const k = th.dataset.k;
+    state.dir = state.sort === k ? -state.dir : (['name', 'rank', 'tier', 'costPerThruplay'].includes(k) ? 1 : -1);
+    state.sort = k; renderTable();
+  };
+  $('table').addEventListener('click', (e) => { const th = e.target.closest('th'); if (th) sortBy(th); });
+  $('table').addEventListener('keydown', (e) => { const th = e.target.closest('th'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th); } });
+  $('feed').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-post]'); if (!b) return;
+    const p = feed.posts[Number(b.dataset.post)];
+    $('msg-sub').textContent = `Stored post for ${B.formatRange(p.weekStart, p.weekEnd)} · status: ${p.status}${p.error ? ' · ' + p.error : ''}`;
+    $('message').innerHTML = showParts(p.parts || []);
+    $('message').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  renderLegend();
+  renderFeed();
+  showWeek(sel.value);
+})();
+</script>
+</body>
+</html>

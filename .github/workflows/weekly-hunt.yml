@@ -1,0 +1,49 @@
+name: Weekly Ad Predator hunt
+
+on:
+  schedule:
+    - cron: '30 5 * * 2'   # Tuesday 11:00 India time
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Optional: replay a run day from the demo data (YYYY-MM-DD). The week is the 7 days before it.'
+        required: false
+
+permissions:
+  contents: write   # to save the demo feed back to the repo
+
+concurrency:
+  group: weekly-hunt
+  cancel-in-progress: false
+
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run tests
+        run: node tests/tests.js
+
+      - name: Build and post the weekly hunt
+        run: node src/run.js
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DEMO_DATE: ${{ github.event.inputs.date }}
+
+      # Runs even when posting failed, so the failed post is visible on the demo feed.
+      - name: Save the demo feed
+        if: always()
+        run: |
+          git config user.name  "ad-predator-bot"
+          git config user.email "ad-predator-bot@users.noreply.github.com"
+          git add feed/feed.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Demo feed: weekly Ad Predator hunt"
+          git pull --rebase
+          git push

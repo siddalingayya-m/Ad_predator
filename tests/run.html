@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Ad Predator tests</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;margin:24px}.ok{color:#137333}.bad{color:#b3261e}</style></head>
+<body>
+<h1>Ad Predator — tests</h1>
+<p>Runs every logic test in the browser. (The real-data checks run in Node / jsc only.)</p>
+<div id="out"></div>
+<script src="../src/settings.js"></script>
+<script src="../src/bot.js"></script>
+<script src="../src/demo.js"></script>
+<script src="tests.js"></script>
+<script>
+  const r = window.AP_TEST_RESULTS;
+  document.getElementById('out').innerHTML = `<p class="${r.failed ? 'bad' : 'ok'}"><b>${r.passed}/${r.total} passed</b></p>` +
+    r.failures.map(f => `<p class="bad">FAIL ${f.name}: got ${JSON.stringify(f.actual)}, expected ${JSON.stringify(f.expected)}</p>`).join('');
+</script>
+</body>
+</html>
