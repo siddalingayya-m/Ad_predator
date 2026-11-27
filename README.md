@@ -3,7 +3,7 @@
 **A weekly chat message that ranks every Meta video creative by how well it holds attention, so ad budget moves to the videos people actually watch.**
 
 > Demo with made-up data. Every creator, campaign, number and name here is invented.
-> **Live demo feed:** _link added after deploy_
+> **Live demo feed:** https://ad-predator.vercel.app
 
 ## The problem
 Brands now run creator (influencer) videos next to their own ads, often 40 to 50 creatives at a time on Meta. A cheap cost per lead can hide a video that people scroll past in two seconds. Someone has to work out each week which creatives hold attention and which ones lose people. Done by hand, that means exporting Meta data, building pivot tables and comparing rates, so it happens late or not at all, and money keeps flowing to tired videos.
