@@ -113,4 +113,4 @@ The demo data ends in October 2026, so the weekly run replays the same calendar 
 Run the tests locally with `node tests/tests.js`, or open `tests/run.html` in a browser.
 
 ## Built with Claude
-I'm a performance marketer, not a software engineer. I designed this bot (what to measure, the tiers and thresholds, the comments and the message layout), then built and tested it with Claude. It's a rebuild, with made-up data, of a weekly creative report my team relied on.
+I'm a performance marketer, not a developer. I decided what the bot measures, the tiers and thresholds, and how the message reads; Claude helped me build and test it. It's a rebuild, with made-up data, of a weekly report my team used.
